@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KINWATCH ORBIT — Context-aware safety, worn on the wrist</title>
+<meta name="description" content="KINWATCH ORBIT is an AI-powered safety wristband that understands where someone should be, recognizes dangerous situations, and gets help when they can't ask for it.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+<style>
+  /* ============================================================
+     TOKENS — edit these to re-theme the whole site
+     ============================================================ */
+  :root{
+    --midnight:      #0B1A2B;   /* primary background — night sky / control room */
+    --midnight-2:    #102338;   /* card / panel background, one step up from bg */
+    --panel-line:    #1E3A54;   /* hairline borders on dark panels */
+    --orbit-blue:    #4FA8D8;   /* primary accent — rings, links, data */
+    --orbit-blue-dim:#2E6488;   /* dimmed ring / inactive state */
+    --signal-amber:  #F2A354;   /* CTA + alert accent, used sparingly */
+    --safe-green:    #6FCF97;   /* "inside safety zone" state */
+    --paper:         #EDEFF2;   /* primary text on dark */
+    --paper-dim:     #9FB0C2;   /* secondary text on dark */
+
+    --font-display: 'Space Grotesk', sans-serif;
+    --font-body:    'Inter', sans-serif;
+    --font-mono:    'IBM Plex Mono', monospace;
+
+    --max-w: 1180px;
+    --edge: clamp(24px, 5vw, 72px);
+  }
+
+  *{ box-sizing:border-box; margin:0; padding:0; }
+  html{ scroll-behavior:smooth; }
+  body{
+    background:var(--midnight);
+    color:var(--paper);
+    font-family:var(--font-body);
+    line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  img,svg{ display:block; max-width:100%; }
+  a{ color:inherit; text-decoration:none; }
+  ul{ list-style:none; }
+  section{ padding:96px var(--edge); }
+  .wrap{ max-width:var(--max-w); margin:0 auto; }
+  .eyebrow{
+    font-family:var(--font-mono);
+    font-size:0.78rem;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--orbit-blue);
+    display:flex; align-items:center; gap:10px;
+    margin-bottom:18px;
+  }
+  .eyebrow::before{
+    content:"";
+    width:7px; height:7px; border-radius:50%;
+    background:var(--safe-green);
+    box-shadow:0 0 0 4px rgba(111,207,151,0.18);
+  }
+  h1,h2,h3{ font-family:var(--font-display); font-weight:600; letter-spacing:-0.01em; }
+  h2{ font-size:clamp(1.7rem, 3vw, 2.4rem); margin-bottom:16px; }
+  .lede{ color:var(--paper-dim); font-size:1.05rem; max-width:620px; }
+
+  /* focus visibility — accessibility floor */
+  a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible{
+    outline:2px solid var(--orbit-blue);
+    outline-offset:3px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; scroll-behavior:auto !important; }
+  }
+
+  /* ============================================================
+     NAV
+     ============================================================ */
+  header.site-nav{
+    position:sticky; top:0; z-index:50;
+    background:rgba(11,26,43,0.85);
+    backdrop-filter:blur(10px);
+    border-bottom:1px solid var(--panel-line);
+  }
+  .nav-inner{
+    max-width:var(--max-w); margin:0 auto; padding:18px var(--edge);
+    display:flex; align-items:center; justify-content:space-between; gap:24px;
+  }
+  .logo{
+    font-family:var(--font-display); font-weight:700; font-size:1.05rem;
+    letter-spacing:0.02em; display:flex; align-items:center; gap:10px;
+  }
+  .logo .mark{
+    width:20px; height:20px; border-radius:50%;
+    border:1.5px solid var(--orbit-blue);
+    position:relative; flex-shrink:0;
+  }
+  .logo .mark::after{
+    content:""; position:absolute; inset:5px;
+    border-radius:50%; background:var(--safe-green);
+  }
+  nav.links{ display:flex; gap:32px; }
+  nav.links a{
+    font-size:0.92rem; color:var(--paper-dim); transition:color 0.15s;
+  }
+  nav.links a:hover{ color:var(--paper); }
+  .btn{
+    font-family:var(--font-body); font-weight:600; font-size:0.9rem;
+    padding:11px 22px; border-radius:999px; border:1px solid transparent;
+    cursor:pointer; transition:transform 0.15s, background 0.15s, border-color .15s;
+    display:inline-block;
+  }
+  .btn:hover{ transform:translateY(-1px); }
+  .btn-primary{ background:var(--signal-amber); color:#241202; }
+  .btn-primary:hover{ background:#f5b473; }
+  .btn-ghost{ border-color:var(--panel-line); color:var(--paper); }
+  .btn-ghost:hover{ border-color:var(--orbit-blue); }
+  .nav-cta{ display:flex; align-items:center; gap:14px; }
+  .menu-toggle{ display:none; background:none; border:0; color:var(--paper); font-size:1.4rem; cursor:pointer; }
+
+  @media (max-width: 860px){
+    nav.links{
+      position:absolute; top:100%; left:0; right:0;
+      flex-direction:column; gap:0;
+      background:var(--midnight-2); border-bottom:1px solid var(--panel-line);
+      max-height:0; overflow:hidden; transition:max-height 0.25s ease;
+    }
+    nav.links.open{ max-height:320px; }
+    nav.links a{ padding:16px var(--edge); border-top:1px solid var(--panel-line); }
+    .menu-toggle{ display:block; }
+  }
+
+  /* ============================================================
+     HERO — signature orbit / geofence visualization
+     ============================================================ */
+  .hero{
+    padding-top:80px; padding-bottom:60px;
+    display:grid; grid-template-columns:1.05fr 0.95fr; gap:56px; align-items:center;
+  }
+  .hero h1{ font-size:clamp(2.1rem, 4.2vw, 3.4rem); line-height:1.12; margin-bottom:22px; }
+  .hero h1 .accent{ color:var(--orbit-blue); }
+  .hero .lede{ font-size:1.1rem; margin-bottom:34px; }
+  .hero-ctas{ display:flex; gap:14px; flex-wrap:wrap; }
+
+  .orbit-stage{
+    position:relative; aspect-ratio:1/1; max-width:460px; margin:0 auto;
+  }
+  .orbit-stage svg{ width:100%; height:100%; }
+  .ring{ fill:none; stroke:var(--orbit-blue-dim); stroke-width:1; }
+  .ring.zone{ stroke:var(--safe-green); stroke-width:1.5; stroke-dasharray:4 6; opacity:0.7; }
+  .orbit-status{
+    position:absolute; left:50%; bottom:-6px; transform:translateX(-50%);
+    font-family:var(--font-mono); font-size:0.78rem; color:var(--paper-dim);
+    background:var(--midnight-2); border:1px solid var(--panel-line);
+    padding:8px 16px; border-radius:999px; white-space:nowrap;
+    display:flex; align-items:center; gap:8px;
+  }
+  .orbit-status .dot{ width:7px; height:7px; border-radius:50%; background:var(--safe-green); transition:background .3s; }
+  .orbit-status.alert .dot{ background:var(--signal-amber); }
+  .orbit-status.alert{ color:var(--signal-amber); }
+
+  @media (max-width:900px){
+    .hero{ grid-template-columns:1fr; padding-top:48px; }
+    .orbit-stage{ order:-1; max-width:320px; }
+  }
+
+  /* ============================================================
+     SCENARIO CARDS (problem framing — not a sequence, no numbering)
+     ============================================================ */
+  .scenarios{ background:var(--midnight-2); border-top:1px solid var(--panel-line); border-bottom:1px solid var(--panel-line); }
+  .card-grid{ display:grid; grid-template-columns:repeat(3, 1fr); gap:24px; margin-top:44px; }
+  .scenario-card{
+    background:var(--midnight); border:1px solid var(--panel-line); border-radius:16px;
+    padding:28px; opacity:0; transform:translateY(16px); transition:opacity .5s ease, transform .5s ease;
+  }
+  .scenario-card.in-view{ opacity:1; transform:none; }
+  .scenario-card .tag{
+    font-family:var(--font-mono); font-size:0.72rem; letter-spacing:0.08em; text-transform:uppercase;
+    color:var(--orbit-blue); margin-bottom:14px; display:block;
+  }
+  .scenario-card h3{ font-size:1.1rem; margin-bottom:10px; }
+  .scenario-card p{ color:var(--paper-dim); font-size:0.94rem; }
+
+  @media (max-width:860px){ .card-grid{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     HOW IT WORKS — a real sequence, numbering earns its place
+     ============================================================ */
+  .steps{ display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; margin-top:48px; counter-reset:step; }
+  .step{ position:relative; padding-top:52px; }
+  .step::before{
+    counter-increment:step; content:counter(step, decimal-leading-zero);
+    font-family:var(--font-mono); font-size:0.85rem; color:var(--orbit-blue);
+    position:absolute; top:0; left:0;
+  }
+  .step::after{
+    content:""; position:absolute; top:8px; left:34px; right:-20px; height:1px; background:var(--panel-line);
+  }
+  .step:last-child::after{ display:none; }
+  .step h3{ font-size:1.02rem; margin-bottom:8px; }
+  .step p{ color:var(--paper-dim); font-size:0.92rem; }
+
+  @media (max-width:900px){
+    .steps{ grid-template-columns:1fr 1fr; }
+    .step::after{ display:none; }
+  }
+  @media (max-width:560px){ .steps{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     SAFETY ZONES — feature deep dive w/ mini orbit diagram
+     ============================================================ */
+  .zones{
+    display:grid; grid-template-columns:0.95fr 1.05fr; gap:56px; align-items:center;
+    background:var(--midnight-2); border-top:1px solid var(--panel-line); border-bottom:1px solid var(--panel-line);
+  }
+  .zone-list{ display:flex; flex-direction:column; gap:18px; margin-top:28px; }
+  .zone-item{
+    display:flex; gap:16px; align-items:flex-start;
+    border:1px solid var(--panel-line); border-radius:12px; padding:16px 18px; background:var(--midnight);
+  }
+  .zone-item .swatch{ width:10px; height:10px; border-radius:50%; margin-top:6px; flex-shrink:0; }
+  .zone-item h4{ font-family:var(--font-body); font-weight:600; font-size:0.98rem; margin-bottom:4px; }
+  .zone-item p{ color:var(--paper-dim); font-size:0.9rem; }
+
+  @media (max-width:900px){ .zones{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     HARDWARE / SENSOR GRID
+     ============================================================ */
+  .hw-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:20px; margin-top:44px; }
+  .hw-card{
+    border:1px solid var(--panel-line); border-radius:16px; padding:26px 22px;
+    background:linear-gradient(180deg, var(--midnight-2), var(--midnight));
+  }
+  .hw-card .icon{ width:34px; height:34px; margin-bottom:16px; color:var(--orbit-blue); }
+  .hw-card h3{ font-size:0.98rem; margin-bottom:8px; }
+  .hw-card p{ color:var(--paper-dim); font-size:0.88rem; }
+
+  @media (max-width:900px){ .hw-grid{ grid-template-columns:1fr 1fr; } }
+  @media (max-width:560px){ .hw-grid{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     WHO IT'S FOR
+     ============================================================ */
+  .audience{ background:var(--midnight-2); border-top:1px solid var(--panel-line); border-bottom:1px solid var(--panel-line); }
+  .audience-grid{ display:grid; grid-template-columns:repeat(3,1fr); gap:24px; margin-top:44px; }
+  .audience-card{
+    border:1px solid var(--panel-line); border-radius:16px; padding:28px; background:var(--midnight);
+  }
+  .audience-card h3{ font-size:1.05rem; margin-bottom:10px; }
+  .audience-card p{ color:var(--paper-dim); font-size:0.92rem; }
+  @media (max-width:860px){ .audience-grid{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     TRUST / FAMILY CONTROL
+     ============================================================ */
+  .trust{ display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:center; }
+  .trust-list{ margin-top:24px; display:flex; flex-direction:column; gap:16px; }
+  .trust-list li{ display:flex; gap:12px; color:var(--paper-dim); font-size:0.95rem; }
+  .trust-list li::before{ content:"—"; color:var(--orbit-blue); flex-shrink:0; }
+  @media (max-width:900px){ .trust{ grid-template-columns:1fr; } }
+
+  /* ============================================================
+     CTA / CONTACT FORM (skeleton — wire up to a real backend)
+     ============================================================ */
+  .cta-section{
+    background:radial-gradient(circle at 30% 20%, rgba(79,168,216,0.12), transparent 60%), var(--midnight-2);
+    border-top:1px solid var(--panel-line); border-bottom:1px solid var(--panel-line);
+  }
+  .cta-inner{ display:grid; grid-template-columns:1fr 1fr; gap:56px; align-items:start; }
+  form.demo-form{ display:flex; flex-direction:column; gap:14px; }
+  form.demo-form label{ font-size:0.85rem; color:var(--paper-dim); margin-bottom:6px; display:block; }
+  form.demo-form input, form.demo-form select{
+    width:100%; background:var(--midnight); border:1px solid var(--panel-line); border-radius:10px;
+    padding:12px 14px; color:var(--paper); font-family:var(--font-body); font-size:0.95rem;
+  }
+  form.demo-form .field{ display:flex; flex-direction:column; }
+  form.demo-form .row{ display:flex; gap:14px; }
+  .form-note{ font-size:0.8rem; color:var(--paper-dim); margin-top:6px; }
+  .form-status{ font-size:0.88rem; margin-top:10px; min-height:1.2em; }
+  .form-status.ok{ color:var(--safe-green); }
+
+  @media (max-width:900px){ .cta-inner{ grid-template-columns:1fr; } }
+  @media (max-width:520px){ form.demo-form .row{ flex-direction:column; } }
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
+  footer{ padding:48px var(--edge) 40px; border-top:1px solid var(--panel-line); }
+  .footer-inner{
+    max-width:var(--max-w); margin:0 auto;
+    display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:28px;
+  }
+  footer .cols{ display:flex; gap:56px; flex-wrap:wrap; }
+  footer .col h5{ font-family:var(--font-mono); font-size:0.75rem; letter-spacing:0.08em; text-transform:uppercase; color:var(--paper-dim); margin-bottom:14px; }
+  footer .col a{ display:block; font-size:0.9rem; color:var(--paper-dim); margin-bottom:10px; transition:color .15s; }
+  footer .col a:hover{ color:var(--paper); }
+  .footer-legal{ font-size:0.8rem; color:var(--paper-dim); margin-top:36px; }
+
+  /* reveal-on-scroll utility */
+  .reveal{ opacity:0; transform:translateY(18px); transition:opacity .6s ease, transform .6s ease; }
+  .reveal.in-view{ opacity:1; transform:none; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================
+     NAV
+     ============================================================ -->
+<header class="site-nav">
+  <div class="nav-inner">
+    <a href="#" class="logo"><span class="mark"></span>KINWATCH ORBIT</a>
+    <nav class="links" id="navLinks">
+      <a href="#how-it-works">How it works</a>
+      <a href="#safety-zones">Safety Zones</a>
+      <a href="#who-its-for">Who it's for</a>
+      <a href="#trust">Trust &amp; control</a>
+      <a href="#contact">Contact</a>
+    </nav>
+    <div class="nav-cta">
+      <a href="#contact" class="btn btn-primary">Request a demo</a>
+      <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    </div>
+  </div>
+</header>
+
+<!-- ============================================================
+     HERO
+     ============================================================ -->
+<section class="hero">
+  <div class="wrap" style="display:contents;">
+    <div>
+      <p class="eyebrow">Context-aware safety, worn on the wrist</p>
+      <h1>It doesn't just track where they are. <span class="accent">It knows where they should be.</span></h1>
+      <p class="lede">KINWATCH ORBIT learns a person's daily routine, recognizes the moment something is wrong, and gets help before anyone has to ask for it — built for Alzheimer's patients, children, and elderly people living alone.</p>
+      <div class="hero-ctas">
+        <a href="#contact" class="btn btn-primary">Request a demo</a>
+        <a href="#how-it-works" class="btn btn-ghost">See how it works</a>
+      </div>
+    </div>
+
+    <div class="orbit-stage" aria-hidden="true">
+      <!-- Signature visualization: concentric Safety Zone rings with a
+           tracked "person" dot. Periodically the dot drifts outside the
+           inner ring to demonstrate detect -> check-in -> alert. -->
+      <svg viewBox="0 0 400 400">
+        <circle class="ring" cx="200" cy="200" r="170"/>
+        <circle class="ring" cx="200" cy="200" r="120"/>
+        <circle class="ring zone" cx="200" cy="200" r="70" id="safeZoneRing"/>
+        <circle cx="200" cy="200" r="3" fill="var(--orbit-blue-dim)"/>
+        <g id="personDot">
+          <circle r="9" fill="var(--safe-green)" opacity="0.25" id="personHalo"/>
+          <circle r="5" fill="var(--safe-green)" id="personCore"/>
+        </g>
+      </svg>
+      <div class="orbit-status" id="orbitStatus">
+        <span class="dot"></span><span id="orbitStatusText">Inside Safety Zone — all clear</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     PROBLEM FRAMING — three real scenarios, deliberately unnumbered
+     ============================================================ -->
+<section class="scenarios">
+  <div class="wrap">
+    <p class="eyebrow">Why this exists</p>
+    <h2>The moments a smartwatch alone can't catch</h2>
+    <p class="lede">Location is only useful if you know whether it's safe. These are the situations ORBIT is built to notice first.</p>
+
+    <div class="card-grid">
+      <div class="scenario-card reveal">
+        <span class="tag">Memory &amp; wandering</span>
+        <h3>An Alzheimer's patient leaves a familiar care facility.</h3>
+        <p>Disorientation can happen in minutes, and every minute matters to a caregiver trying to respond in time.</p>
+      </div>
+      <div class="scenario-card reveal">
+        <span class="tag">Child safety</span>
+        <h3>A child leaves school, off the usual route home.</h3>
+        <p>Whether it's wandering off or something more serious, parents need to know immediately — not at pickup time.</p>
+      </div>
+      <div class="scenario-card reveal">
+        <span class="tag">Living alone</span>
+        <h3>An elderly person goes quiet longer than usual.</h3>
+        <p>A fall or sudden inactivity can go unnoticed for hours when no one else is in the room.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     HOW IT WORKS — a genuine sequence, so numbering is justified
+     ============================================================ -->
+<section id="how-it-works">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2>From an ordinary day to an emergency alert</h2>
+    <p class="lede">ORBIT doesn't wait for a button press. It watches for the pattern to break, and acts in stages so it never overreacts to a normal day.</p>
+
+    <div class="steps">
+      <div class="step">
+        <h3>Learn the routine</h3>
+        <p>ORBIT's AI quietly learns the rhythm of an ordinary day — school hours, facility curfews, the usual walk home.</p>
+      </div>
+      <div class="step">
+        <h3>Notice the break</h3>
+        <p>A Safety Zone is crossed, motion stops, or a fall is detected. ORBIT recognizes it the moment it happens.</p>
+      </div>
+      <div class="step">
+        <h3>Check in first</h3>
+        <p>Before raising an alarm, ORBIT checks in directly — a tap on the wrist or a short voice response is often enough.</p>
+      </div>
+      <div class="step">
+        <h3>Alert if needed</h3>
+        <p>No response? ORBIT sends live location and emergency details straight to caregivers or emergency services.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     SAFETY ZONES — feature deep dive
+     ============================================================ -->
+<section class="zones" id="safety-zones">
+  <div>
+    <p class="eyebrow">Safety Zones</p>
+    <h2>A boundary that means something</h2>
+    <p class="lede">A Safety Zone isn't just a shape on a map — it's the edge of where someone is expected to be, set by the people who know them best.</p>
+
+    <div class="zone-list">
+      <div class="zone-item">
+        <span class="swatch" style="background:var(--safe-green)"></span>
+        <div><h4>Care facility</h4><p>Caregivers mark the facility grounds as safe. ORBIT flags it the moment a resident steps beyond them.</p></div>
+      </div>
+      <div class="zone-item">
+        <span class="swatch" style="background:var(--orbit-blue)"></span>
+        <div><h4>School</h4><p>Parents set school hours and the route home. An early exit or an off-route detour is noticed immediately.</p></div>
+      </div>
+      <div class="zone-item">
+        <span class="swatch" style="background:var(--signal-amber)"></span>
+        <div><h4>Home</h4><p>For elderly users living alone, home is monitored differently — for stillness and inactivity, not departure.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="orbit-stage reveal" aria-hidden="true">
+    <svg viewBox="0 0 400 400">
+      <circle class="ring zone" cx="200" cy="200" r="150"/>
+      <circle class="ring" cx="200" cy="200" r="150" stroke-dasharray="2 2" opacity="0.3"/>
+      <text x="200" y="58" text-anchor="middle" fill="var(--paper-dim)" font-family="IBM Plex Mono" font-size="11">SAFETY ZONE BOUNDARY</text>
+      <circle cx="200" cy="200" r="4" fill="var(--orbit-blue)"/>
+    </svg>
+  </div>
+</section>
+
+<!-- ============================================================
+     HARDWARE / SENSORS
+     ============================================================ -->
+<section id="hardware">
+  <div class="wrap">
+    <p class="eyebrow">What's inside the band</p>
+    <h2>Built to know both location and condition</h2>
+
+    <div class="hw-grid">
+      <div class="hw-card">
+        <h3>GPS / GNSS positioning</h3>
+        <p>Satellite positioning for accurate location outdoors and on the move.</p>
+      </div>
+      <div class="hw-card">
+        <h3>Cell &amp; Wi-Fi positioning</h3>
+        <p>Fills in the gaps indoors and in dense areas where satellite signal weakens.</p>
+      </div>
+      <div class="hw-card">
+        <h3>Motion &amp; fall detection</h3>
+        <p>Sensors trained to recognize a fall or sudden inactivity, not just a step count.</p>
+      </div>
+      <div class="hw-card">
+        <h3>Cellular connectivity</h3>
+        <p>Sends live location and alerts instantly, without needing a paired phone nearby.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     WHO IT'S FOR
+     ============================================================ -->
+<section class="audience" id="who-its-for">
+  <div class="wrap">
+    <p class="eyebrow">Who it's for</p>
+    <h2>Built around the people who worry, and the people they worry about</h2>
+
+    <div class="audience-grid">
+      <div class="audience-card">
+        <h3>Families facing Alzheimer's &amp; dementia</h3>
+        <p>Set a care facility as a Safety Zone and get an immediate alert if a loved one wanders.</p>
+      </div>
+      <div class="audience-card">
+        <h3>Parents of school-age children</h3>
+        <p>Know the moment your child leaves school unexpectedly or strays from the route home.</p>
+      </div>
+      <div class="audience-card">
+        <h3>Adult children of elderly parents</h3>
+        <p>Get notified of falls or unusual inactivity for a parent living independently at home.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     TRUST / FAMILY CONTROL
+     ============================================================ -->
+<section class="trust" id="trust">
+  <div>
+    <p class="eyebrow">Trust &amp; control</p>
+    <h2>Family and caregivers stay in control</h2>
+    <p class="lede">ORBIT is built to support, not surveil. Every Safety Zone and every alert is visible to the people responsible for that person's care.</p>
+    <ul class="trust-list">
+      <li>Caregivers set and edit Safety Zones directly — no technical setup required.</li>
+      <li>Location and health data are used only to detect unsafe situations, never sold or advertised against.</li>
+      <li>Every alert shows exactly what triggered it and who was notified.</li>
+      <li>Emergency contacts and services are configured in advance, per person.</li>
+    </ul>
+  </div>
+  <div class="reveal">
+    <!-- TODO: replace with a real product photo or device render -->
+    <div style="border:1px solid var(--panel-line); border-radius:16px; aspect-ratio:4/3; background:var(--midnight-2); display:flex; align-items:center; justify-content:center; color:var(--paper-dim); font-family:var(--font-mono); font-size:0.85rem;">
+      [ device / app screenshot placeholder ]
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CTA / CONTACT — skeleton form, wire up to a real endpoint
+     ============================================================ -->
+<section class="cta-section" id="contact">
+  <div class="wrap cta-inner">
+    <div>
+      <p class="eyebrow">Get in touch</p>
+      <h2>Request a demo of KINWATCH ORBIT</h2>
+      <p class="lede">Tell us a bit about who you're looking to protect, and we'll follow up to schedule a walkthrough.</p>
+    </div>
+
+    <form class="demo-form" id="demoForm">
+      <div class="row">
+        <div class="field">
+          <label for="name">Full name</label>
+          <input type="text" id="name" name="name" required>
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" name="email" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="useCase">This is for</label>
+        <select id="useCase" name="useCase">
+          <option value="alzheimers">An Alzheimer's / dementia patient</option>
+          <option value="child">A child</option>
+          <option value="elderly">An elderly parent living alone</option>
+          <option value="other">Something else</option>
+        </select>
+      </div>
+      <button type="submit" class="btn btn-primary">Request a demo</button>
+      <p class="form-status" id="formStatus"></p>
+      <p class="form-note"><!-- TODO: wire this form to a real backend / CRM endpoint --> This form does not submit anywhere yet — it's a placeholder for the real integration.</p>
+    </form>
+  </div>
+</section>
+
+<!-- ============================================================
+     FOOTER
+     ============================================================ -->
+<footer>
+  <div class="footer-inner">
+    <a href="#" class="logo"><span class="mark"></span>KINWATCH ORBIT</a>
+    <div class="cols">
+      <div class="col">
+        <h5>Product</h5>
+        <a href="#how-it-works">How it works</a>
+        <a href="#safety-zones">Safety Zones</a>
+        <a href="#hardware">Hardware</a>
+      </div>
+      <div class="col">
+        <h5>Company</h5>
+        <a href="#who-its-for">Who it's for</a>
+        <a href="#trust">Trust &amp; control</a>
+        <a href="#contact">Contact</a>
+      </div>
+      <div class="col">
+        <h5>Contact</h5>
+        <a href="mailto:hello@kinwatch.example">hello@kinwatch.example</a>
+        <!-- TODO: replace placeholder email / social links -->
+      </div>
+    </div>
+  </div>
+  <p class="footer-legal wrap">© <span id="year"></span> KINWATCH ORBIT. All rights reserved. </p>
+</footer>
+
+<script>
+  // ------------------------------------------------------------
+  // Mobile nav toggle
+  // ------------------------------------------------------------
+  const menuToggle = document.getElementById('menuToggle');
+  const navLinks = document.getElementById('navLinks');
+  menuToggle.addEventListener('click', () => {
+    const isOpen = navLinks.classList.toggle('open');
+    menuToggle.setAttribute('aria-expanded', isOpen);
+  });
+  navLinks.querySelectorAll('a').forEach(a => a.addEventListener('click', () => {
+    navLinks.classList.remove('open');
+    menuToggle.setAttribute('aria-expanded', 'false');
+  }));
+
+  // ------------------------------------------------------------
+  // Scroll reveal
+  // ------------------------------------------------------------
+  const revealTargets = document.querySelectorAll('.reveal, .scenario-card');
+  const io = new IntersectionObserver((entries) => {
+    entries.forEach(e => { if (e.isIntersecting) e.target.classList.add('in-view'); });
+  }, { threshold: 0.15 });
+  revealTargets.forEach(el => io.observe(el));
+
+  // ------------------------------------------------------------
+  // Hero orbit animation: person dot drifts, occasionally crosses
+  // the Safety Zone ring to demonstrate detect -> check-in -> alert.
+  // Purely decorative / illustrative — replace with real telemetry
+  // if this becomes a live dashboard.
+  // ------------------------------------------------------------
+  const personDot   = document.getElementById('personDot');
+  const personCore  = document.getElementById('personCore');
+  const personHalo  = document.getElementById('personHalo');
+  const statusBox   = document.getElementById('orbitStatus');
+  const statusText  = document.getElementById('orbitStatusText');
+  const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  let angle = 0;
+  let radius = 45;       // stays within the 70px safe-zone ring most of the time
+  let alertPhase = false;
+  let t = 0;
+
+  function setState(alert){
+    alertPhase = alert;
+    const color = alert ? 'var(--signal-amber)' : 'var(--safe-green)';
+    personCore.setAttribute('fill', color);
+    personHalo.setAttribute('fill', color);
+    statusBox.classList.toggle('alert', alert);
+    statusText.textContent = alert
+      ? 'Left Safety Zone — checking in…'
+      : 'Inside Safety Zone — all clear';
+  }
+
+  function tick(){
+    t += 0.012;
+    angle += 0.012;
+    // radius drifts between a calm orbit and a brief excursion past the ring
+    radius = 45 + Math.sin(t * 0.6) * 10 + (alertPhase ? 40 : 0);
+    const x = 200 + Math.cos(angle) * radius;
+    const y = 200 + Math.sin(angle) * radius;
+    personDot.setAttribute('transform', `translate(${x - 200}, ${y - 200})`);
+
+    if (!prefersReducedMotion) requestAnimationFrame(tick);
+  }
+
+  if (!prefersReducedMotion){
+    tick();
+    // periodically simulate a brief zone excursion + check-in cycle
+    setInterval(() => {
+      setState(true);
+      setTimeout(() => setState(false), 2600);
+    }, 9000);
+  }
+
+  // ------------------------------------------------------------
+  // Contact form — placeholder submit handler.
+  // TODO: replace with a real fetch() call to your backend / CRM.
+  // ------------------------------------------------------------
+  const form = document.getElementById('demoForm');
+  const formStatus = document.getElementById('formStatus');
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    formStatus.textContent = 'Thanks — this is a placeholder confirmation. Wire this form up to your backend.';
+    formStatus.classList.add('ok');
+    form.reset();
+  });
+
+  document.getElementById('year').textContent = new Date().getFullYear();
+</script>
+
+</body>
+</html>
